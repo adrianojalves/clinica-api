@@ -147,6 +147,7 @@ class ReportRenderingUnitTest {
         vars.put("totalEfetivo", new BigDecimal("140.00"));
         vars.put("originalTotal", new BigDecimal("150.00"));
         vars.put("items", items);
+        vars.put("textoRecibo", "Texto do recibo de teste");
         vars.put("isOrcamento", true);
 
         byte[] pdfBytes = reportRenderingService.render("atendimento/recibo", vars);

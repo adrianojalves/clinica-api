@@ -163,6 +163,17 @@ public class AtendimentoService {
             }
         }
 
+        BigDecimal totalPago = pagamentos.stream()
+                .map(p -> p.getValor() != null ? p.getValor() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        if (totalPago.compareTo(totalItens) < 0) {
+            String totalPagoFormatted = String.format(new java.util.Locale("pt", "BR"), "%,.2f", totalPago);
+            String totalItensFormatted = String.format(new java.util.Locale("pt", "BR"), "%,.2f", totalItens);
+            throw new BusinessException(
+                    "O valor total pago (R$ " + totalPagoFormatted + ") não pode ser menor que o valor total dos procedimentos (R$ " + totalItensFormatted + ").");
+        }
+
         // Lock clinic row for update to prevent concurrency race conditions on codigoGuia
         Clinic clinic = clinicRepository.findByIdForUpdate(atendimento.getClinica().getId())
                 .orElse(atendimento.getClinica());

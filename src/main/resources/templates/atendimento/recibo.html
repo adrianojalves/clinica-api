@@ -107,6 +107,15 @@
             color: #718096;
             margin-top: 2mm;
         }
+
+        .receipt-text {
+            font-size: 9.5pt;
+            color: #2D3748;
+            text-align: justify;
+            line-height: 1.6;
+            margin-top: 6mm;
+            margin-bottom: 6mm;
+        }
     </style>
 </head>
 <body>
@@ -198,65 +207,8 @@
                 </tfoot>
             </table>
 
-            <!-- ============================================================ -->
-            <!-- TABELA DE PROCEDIMENTOS                                        -->
-            <!-- ============================================================ -->
-            <div class="section-label" style="margin-bottom:2mm;">Procedimentos</div>
-            <table class="recibo-table">
-                <thead>
-                    <tr>
-                        <th class="col-nome">Procedimento</th>
-                        <th class="col-money-proc" style="text-align:right;">Valor</th>
-                        <th class="col-money-proc" style="text-align:right;">Desconto</th>
-                        <th class="col-money-proc" style="text-align:right;">Total</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="item : ${items}">
-                        <td class="col-nome" th:text="${item.procedureName}">—</td>
-                        <td class="col-money-proc"
-                            th:text="${'R$ ' + #numbers.formatDecimal(item.discountAmount != null and item.discountAmount lt 0 ? item.adjustedPrice : item.originalPrice, 1, 'POINT', 2, 'COMMA')}">
-                            R$ 0,00
-                        </td>
-                        <td class="col-money-proc">
-                            <span th:if="${item.discountAmount != null and item.discountAmount gt 0}"
-                                  class="val-desconto"
-                                  th:text="${'R$ ' + #numbers.formatDecimal(item.discountAmount, 1, 'POINT', 2, 'COMMA')}">
-                            </span>
-                            <span th:if="${item.discountAmount == null or item.discountAmount le 0}">—</span>
-                        </td>
-                        <td class="col-money-proc val-liquido"
-                            th:text="${'R$ ' + #numbers.formatDecimal(item.adjustedPrice, 1, 'POINT', 2, 'COMMA')}">
-                            R$ 0,00
-                        </td>
-                    </tr>
-                    <tr th:if="${items.isEmpty()}">
-                        <td colspan="4" style="text-align:center; color:#718096; font-style:italic;">
-                            Nenhum procedimento informado.
-                        </td>
-                    </tr>
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <td>Total</td>
-                        <td class="col-money-proc val-total"
-                            th:text="${'R$ ' + #numbers.formatDecimal(totalEfetivo, 1, 'POINT', 2, 'COMMA')}">
-                            R$ 0,00
-                        </td>
-                        <td class="col-money-proc">
-                            <span th:if="${totalDesconto != null and totalDesconto gt 0}"
-                                  class="val-desconto"
-                                  th:text="${'R$ ' + #numbers.formatDecimal(totalDesconto, 1, 'POINT', 2, 'COMMA')}">
-                            </span>
-                            <span th:if="${totalDesconto == null or totalDesconto le 0}">—</span>
-                        </td>
-                        <td class="col-money-proc val-total"
-                            th:text="${'R$ ' + #numbers.formatDecimal(totalEfetivo, 1, 'POINT', 2, 'COMMA')}">
-                            R$ 0,00
-                        </td>
-                    </tr>
-                </tfoot>
-            </table>
+            <!-- Texto do Recibo -->
+            <div class="receipt-text" th:text="${textoRecibo}"></div>
 
         </div>
 

@@ -25,6 +25,9 @@ import java.util.Map;
 
 import br.com.ajasoftware.clinica.domain.entity.clinics.ClinicDoctorProcedure;
 import br.com.ajasoftware.clinica.repository.ClinicDoctorProcedureRepository;
+import br.com.ajasoftware.clinica.repository.ReceiptTextRepository;
+import br.com.ajasoftware.clinica.domain.entity.receipt.ReceiptText;
+import br.com.ajasoftware.clinica.utils.NumericToWordsPtBr;
 
 @Service
 @RequiredArgsConstructor
@@ -34,6 +37,7 @@ public class AtendimentoReportService {
     private final AtendimentoPagamentoRepository pagamentoRepository;
     private final ClinicDoctorProcedureRepository clinicDoctorProcedureRepository;
     private final ReportRenderingService reportRenderingService;
+    private final ReceiptTextRepository receiptTextRepository;
 
     @Transactional(readOnly = true)
     public byte[] generateEncaminhamento(Long id) {
@@ -86,8 +90,6 @@ public class AtendimentoReportService {
     public byte[] generateRecibo(Long id) {
         Atendimento atendimento = findOrThrow(id);
         List<AtendimentoPagamento> pagamentos = pagamentoRepository.findByAtendimentoId(id);
-        boolean hasCardPayment = pagamentos.stream()
-                .anyMatch(p -> p.getTipoPagamento().isCartao());
 
         BigDecimal totalBruto = pagamentos.stream()
                 .map(p -> p.getValor() != null ? p.getValor() : BigDecimal.ZERO)
@@ -99,32 +101,40 @@ public class AtendimentoReportService {
 
         BigDecimal totalEfetivo = totalBruto.subtract(totalDesconto);
 
-        List<AtendimentoConsultaExame> itens = atendimento.getItens();
-        List<BigDecimal> originalPrices = itens.stream()
-                .map(item -> {
-                    BigDecimal p = resolveItemPrice(item, hasCardPayment);
-                    return p != null ? p : BigDecimal.ZERO;
-                })
-                .toList();
+        Company company = reportRenderingService.getCompany();
+        String rawReceiptText = receiptTextRepository.findById(0L)
+                .map(ReceiptText::getText)
+                .orElse("");
 
-        BigDecimal originalTotal = originalPrices.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
-        List<BigDecimal> adjustedPrices = calculateProportional(originalPrices, originalTotal, totalEfetivo);
-
-        List<AtendimentoReciboItemDTO> items = new ArrayList<>();
-        for (int i = 0; i < itens.size(); i++) {
-            MedicalProcedure mp = itens.get(i).getMedicalProcedure();
-            BigDecimal original = originalPrices.get(i);
-            BigDecimal adjusted = adjustedPrices.get(i);
-            items.add(new AtendimentoReciboItemDTO(
-                    mp != null ? mp.getName() : "—",
-                    original,
-                    original.subtract(adjusted),
-                    adjusted));
+        String formattedTotal = "R$ " + String.format(new java.util.Locale("pt", "BR"), "%,.2f", totalEfetivo);
+        String formattedDate = atendimento.getDataEmissao() != null
+                ? atendimento.getDataEmissao().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                : "";
+        String clientName = (atendimento.getCliente() != null) ? atendimento.getCliente().getName() : "";
+        String companyName = "";
+        if (company != null) {
+            companyName = company.getTradeName() != null ? company.getTradeName() : company.getCorporateName();
+            if (companyName == null) companyName = "";
         }
 
-        atendimento.getItens().forEach(item -> {
-            if (item.getMedicalProcedure() != null) item.getMedicalProcedure().getName();
-        });
+        String extensoValue = NumericToWordsPtBr.convertToWords(totalEfetivo);
+
+        String replacedText = rawReceiptText;
+        if (replacedText != null) {
+            replacedText = replacedText.replace("{valor_total}", formattedTotal)
+                                       .replace("[valor_total]", formattedTotal)
+                                       .replace("{data}", formattedDate)
+                                       .replace("[data]", formattedDate)
+                                       .replace("{nome_cliente}", clientName)
+                                       .replace("[nome_cliente]", clientName)
+                                       .replace("{nome_empresa}", companyName)
+                                       .replace("[nome_empresa]", companyName)
+                                       .replace("{nome_extenso}", extensoValue)
+                                       .replace("[nome_extenso]", extensoValue);
+        } else {
+            replacedText = "";
+        }
+
         if (atendimento.getCliente() != null) {
             atendimento.getCliente().getName();
             atendimento.getCliente().getCpf();
@@ -136,8 +146,8 @@ public class AtendimentoReportService {
         vars.put("totalBruto", totalBruto);
         vars.put("totalDesconto", totalDesconto);
         vars.put("totalEfetivo", totalEfetivo);
-        vars.put("originalTotal", originalTotal);
-        vars.put("items", items);
+        vars.put("textoRecibo", replacedText);
+        vars.put("company", company);
         vars.put("isOrcamento", atendimento.getStatus() == AtendimentoStatus.ABERTO);
 
         return reportRenderingService.render("atendimento/recibo", vars);
