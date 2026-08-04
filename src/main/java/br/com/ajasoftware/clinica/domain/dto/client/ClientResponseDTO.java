@@ -4,6 +4,8 @@ import br.com.ajasoftware.clinica.domain.dto.clinics.AddressDataDTO;
 import br.com.ajasoftware.clinica.domain.entity.client.BiologicalSex;
 import br.com.ajasoftware.clinica.domain.entity.client.Client;
 import br.com.ajasoftware.clinica.domain.entity.client.SexualOrientation;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * DTO for returning client data.
@@ -20,9 +22,16 @@ public record ClientResponseDTO(
         BiologicalSex biologicalSex,
         SexualOrientation sexualOrientation,
         Boolean status,
-        AddressDataDTO address
+        AddressDataDTO address,
+        LocalDate birthDate,
+        LocalDateTime firstAppointmentDate,
+        LocalDateTime lastAppointmentDate
 ) {
     public ClientResponseDTO(Client client) {
+        this(client, null, null);
+    }
+
+    public ClientResponseDTO(Client client, LocalDateTime firstAppointmentDate, LocalDateTime lastAppointmentDate) {
         this(
                 client.getId(),
                 client.getName(),
@@ -42,7 +51,10 @@ public record ClientResponseDTO(
                         client.getAddress().getUf(),
                         client.getAddress().getComplemento(),
                         client.getAddress().getNumero()
-                ) : null
+                ) : null,
+                client.getBirthDate(),
+                firstAppointmentDate,
+                lastAppointmentDate
         );
     }
 }

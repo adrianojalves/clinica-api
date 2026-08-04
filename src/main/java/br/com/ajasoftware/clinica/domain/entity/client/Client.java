@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -61,6 +62,9 @@ public class Client {
     @Convert(converter = CryptoConverter.class)
     @Column(name = "sexual_orientation", columnDefinition = "TEXT")
     private SexualOrientation sexualOrientation;
+
+    @Column(name = "birth_date")
+    private LocalDate birthDate;
 
     // SHA-256 Hash for unique constraint and fast lookups without decrypting
     @Column(name = "cpf_hash", nullable = false, unique = true, length = 64)

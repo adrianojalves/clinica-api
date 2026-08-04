@@ -7,6 +7,7 @@ import br.com.ajasoftware.clinica.domain.entity.address.Address;
 import br.com.ajasoftware.clinica.domain.entity.client.Client;
 import br.com.ajasoftware.clinica.domain.filter.client.ClientFilter;
 import br.com.ajasoftware.clinica.repository.ClientRepository;
+import br.com.ajasoftware.clinica.repository.AtendimentoRepository;
 import br.com.ajasoftware.clinica.utils.SysClinicaUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -15,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import java.time.LocalDateTime;
 
 import java.util.Optional;
 
@@ -27,6 +29,7 @@ import java.util.Optional;
 public class ClientService {
 
     private final ClientRepository clientRepository;
+    private final AtendimentoRepository atendimentoRepository;
 
     @Transactional(readOnly = true)
     public Page<ClientResponseDTO> listWithFilter(ClientFilter filter, Pageable pageable) {
@@ -36,7 +39,13 @@ public class ClientService {
         }
 
         return clientRepository.findWithFilter(filter, pageable)
-                .map(ClientResponseDTO::new);
+                .map(this::toResponseDTO);
+    }
+
+    private ClientResponseDTO toResponseDTO(Client client) {
+        LocalDateTime firstApp = atendimentoRepository.findFirstAppointmentDateByClientId(client.getId());
+        LocalDateTime lastApp = atendimentoRepository.findLastAppointmentDateByClientId(client.getId());
+        return new ClientResponseDTO(client, firstApp, lastApp);
     }
 
     @Transactional
@@ -57,6 +66,7 @@ public class ClientService {
         client.setEmail(data.email());
         client.setBiologicalSex(data.biologicalSex());
         client.setSexualOrientation(data.sexualOrientation());
+        client.setBirthDate(data.birthDate());
 
         client.setAddress(new Address(
                 data.address().logradouro(),
@@ -69,7 +79,7 @@ public class ClientService {
         ));
 
         clientRepository.save(client);
-        return new ClientResponseDTO(client);
+        return toResponseDTO(client);
     }
 
     @Transactional
@@ -84,6 +94,7 @@ public class ClientService {
         client.setEmail(data.email());
         client.setBiologicalSex(data.biologicalSex());
         client.setSexualOrientation(data.sexualOrientation());
+        client.setBirthDate(data.birthDate());
 
         // Address update using existing pattern
         client.getAddress().updateInfo(data.address());
@@ -94,7 +105,7 @@ public class ClientService {
             client.setCpfHash(SysClinicaUtils.generateSha256(data.cpf()));
         }
 
-        return new ClientResponseDTO(client);
+        return toResponseDTO(client);
     }
 
     @Transactional
@@ -106,7 +117,7 @@ public class ClientService {
     @Transactional(readOnly = true)
     public ClientResponseDTO getById(Long id) {
         Client client = getClientOrThrow(id);
-        return new ClientResponseDTO(client);
+        return toResponseDTO(client);
     }
 
     private Client getClientOrThrow(Long id) {
@@ -124,6 +135,6 @@ public class ClientService {
         String hash = SysClinicaUtils.generateSha256(cpf);
 
         return clientRepository.findByCpfHash(hash)
-                .map(ClientResponseDTO::new);
+                .map(this::toResponseDTO);
     }
 }

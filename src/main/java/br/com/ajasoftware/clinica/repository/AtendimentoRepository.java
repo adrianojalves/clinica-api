@@ -194,4 +194,10 @@ public interface AtendimentoRepository extends JpaRepository<Atendimento, Long> 
             @Param("clinicaId") Long clinicaId,
             @Param("dataInicial") LocalDateTime dataInicial,
             @Param("dataFinal") LocalDateTime dataFinal);
+
+    @Query("SELECT MIN(a.dataEmissao) FROM Atendimento a WHERE a.cliente.id = :clientId")
+    LocalDateTime findFirstAppointmentDateByClientId(@Param("clientId") Long clientId);
+
+    @Query("SELECT MAX(a.dataEmissao) FROM Atendimento a WHERE a.cliente.id = :clientId")
+    LocalDateTime findLastAppointmentDateByClientId(@Param("clientId") Long clientId);
 }

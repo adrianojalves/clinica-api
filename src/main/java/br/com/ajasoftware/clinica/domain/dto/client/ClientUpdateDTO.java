@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import java.time.LocalDate;
 
 /**
  * DTO for updating an existing client.
@@ -32,6 +33,9 @@ public record ClientUpdateDTO(
         BiologicalSex biologicalSex,
 
         SexualOrientation sexualOrientation,
+
+        @NotNull(message = "A data de nascimento é obrigatória.")
+        LocalDate birthDate,
 
         @NotNull(message = "Os dados de endereço são obrigatórios.")
         @Valid

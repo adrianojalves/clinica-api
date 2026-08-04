@@ -26,7 +26,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(ClientController.class)
+import java.time.LocalDate;
+
+import br.com.ajasoftware.clinica.controller.relatorio.client.ClientRelatorioController;
+import br.com.ajasoftware.clinica.service.relatorio.client.ClientReportService;
+
+@WebMvcTest({ClientController.class, ClientRelatorioController.class})
 class ClientControllerTest {
 
     @Autowired
@@ -44,11 +49,27 @@ class ClientControllerTest {
     @MockitoBean
     private UserRepository userRepository;
 
+    @MockitoBean
+    private ClientReportService clientReportService;
+
+    @Test
+    @DisplayName("Should allow authenticated user to generate client report")
+    @WithMockUser
+    void shouldAllowAuthenticatedUserToGenerateClientReport() throws Exception {
+        byte[] mockPdf = new byte[]{1, 2, 3};
+        Mockito.when(clientReportService.generate(any(br.com.ajasoftware.clinica.domain.dto.relatorio.client.ClientReportFilter.class))).thenReturn(mockPdf);
+
+        mockMvc.perform(get("/api/clinica/clients/relatorios")
+                        .param("birthDateStart", "2000-01-01")
+                        .param("birthDateEnd", "2005-12-31"))
+                .andExpect(status().isOk());
+    }
+
     @Test
     @DisplayName("Should allow ATENDIMENTO role to find client by CPF")
     @WithMockUser(roles = "ATENDIMENTO")
     void shouldAllowAtendimentoToFindByCpf() throws Exception {
-        var response = new ClientResponseDTO(1L, "Client Test", null, "123456", "11122233344", null, null, BiologicalSex.MASCULINO, null, true, null);
+        var response = new ClientResponseDTO(1L, "Client Test", null, "123456", "11122233344", null, null, BiologicalSex.MASCULINO, null, true, null, LocalDate.of(2000, 1, 1), null, null);
         Mockito.when(clientService.findByCpf("11122233344")).thenReturn(Optional.of(response));
 
         mockMvc.perform(get("/api/clinica/clients/by-cpf/11122233344"))
@@ -60,8 +81,8 @@ class ClientControllerTest {
     @WithMockUser(roles = "ATENDIMENTO")
     void shouldAllowAtendimentoToCreateClient() throws Exception {
         var addressDTO = new AddressDataDTO("Av. Paulista", "Bela Vista", "01310100", "São Paulo", "SP", "", "1000");
-        var request = new ClientRequestDTO("Client Test", null, "123456", "11122233344", null, null, BiologicalSex.MASCULINO, null, addressDTO);
-        var response = new ClientResponseDTO(1L, "Client Test", null, "123456", "11122233344", null, null, BiologicalSex.MASCULINO, null, true, addressDTO);
+        var request = new ClientRequestDTO("Client Test", null, "123456", "11122233344", null, null, BiologicalSex.MASCULINO, null, LocalDate.of(2000, 1, 1), addressDTO);
+        var response = new ClientResponseDTO(1L, "Client Test", null, "123456", "11122233344", null, null, BiologicalSex.MASCULINO, null, true, addressDTO, LocalDate.of(2000, 1, 1), null, null);
 
         Mockito.when(clientService.create(any(ClientRequestDTO.class))).thenReturn(response);
 
@@ -77,7 +98,7 @@ class ClientControllerTest {
     @WithMockUser(roles = "USER")
     void shouldForbidUserFromCreatingClient() throws Exception {
         var addressDTO = new AddressDataDTO("Av. Paulista", "Bela Vista", "01310100", "São Paulo", "SP", "", "1000");
-        var request = new ClientRequestDTO("Client Test", null, "123456", "11122233344", null, null, BiologicalSex.MASCULINO, null, addressDTO);
+        var request = new ClientRequestDTO("Client Test", null, "123456", "11122233344", null, null, BiologicalSex.MASCULINO, null, LocalDate.of(2000, 1, 1), addressDTO);
 
         mockMvc.perform(post("/api/clinica/clients")
                         .contentType(MediaType.APPLICATION_JSON)
