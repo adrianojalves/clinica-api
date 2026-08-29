@@ -13,4 +13,5 @@ public class RepasseReportFilter {
     private LocalDate dataEmissaoInicial;
     private LocalDate dataEmissaoFinal;
     private RepasseReportType tipoRelatorio;
+    private Boolean somenteRepasse;
 }

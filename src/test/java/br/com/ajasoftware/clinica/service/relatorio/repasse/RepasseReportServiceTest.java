@@ -180,4 +180,26 @@ class RepasseReportServiceTest {
         assertEquals("Quinzena de 01/07/2026 a 15/07/2026", group.periodGroups().get(0).periodLabel());
         assertEquals("Quinzena de 16/07/2026 a 31/07/2026", group.periodGroups().get(1).periodLabel());
     }
+
+    @Test
+    @DisplayName("Should use somente-repasse template when somenteRepasse is true")
+    void generateSomenteRepasseReport() {
+        // Arrange
+        RepasseReportFilter filter = new RepasseReportFilter();
+        filter.setSomenteRepasse(true);
+
+        when(atendimentoRepository.findForRepasseReport(any(), any(), any())).thenReturn(mockItens);
+        when(reportRenderingService.render(eq("financeiro/repasse/relatorio-repasse-somente-repasse"), variablesCaptor.capture())).thenReturn(new byte[]{7, 8, 9});
+
+        // Act
+        byte[] pdf = repasseReportService.generate(filter);
+
+        // Assert
+        assertNotNull(pdf);
+        assertEquals(3, pdf.length);
+
+        Map<String, Object> vars = variablesCaptor.getValue();
+        Map<String, String> filtros = (Map<String, String>) vars.get("filtrosAplicados");
+        assertEquals("Sim", filtros.get("Somente Repasse"));
+    }
 }

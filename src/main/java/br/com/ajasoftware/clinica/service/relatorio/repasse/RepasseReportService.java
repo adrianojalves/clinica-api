@@ -74,7 +74,11 @@ public class RepasseReportService {
         vars.put("grandTotalTransferido", grandTotalTransferido);
         vars.put("grandSaldo", grandSaldo);
 
-        return reportRenderingService.render("financeiro/repasse/relatorio-repasse", vars);
+        String template = Boolean.TRUE.equals(filter.getSomenteRepasse())
+                ? "financeiro/repasse/relatorio-repasse-somente-repasse"
+                : "financeiro/repasse/relatorio-repasse";
+
+        return reportRenderingService.render(template, vars);
     }
 
     private List<RepasseClinicaGroupDTO> buildGroups(List<RepasseReportItemDTO> itens, RepasseReportType reportType) {
@@ -219,6 +223,10 @@ public class RepasseReportService {
             summary.put("A partir de", filter.getDataEmissaoInicial().format(DATE_FMT));
         } else if (filter.getDataEmissaoFinal() != null) {
             summary.put("Até", filter.getDataEmissaoFinal().format(DATE_FMT));
+        }
+
+        if (Boolean.TRUE.equals(filter.getSomenteRepasse())) {
+            summary.put("Somente Repasse", "Sim");
         }
 
         return summary;
