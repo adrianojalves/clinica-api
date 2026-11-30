@@ -7,9 +7,12 @@ import br.com.ajasoftware.clinica.domain.entity.atendimento.TipoPagamento;
 import br.com.ajasoftware.clinica.domain.entity.client.Client;
 import br.com.ajasoftware.clinica.domain.entity.company.Company;
 import br.com.ajasoftware.clinica.domain.entity.receipt.ReceiptText;
+import br.com.ajasoftware.clinica.domain.entity.clinics.Clinic;
 import br.com.ajasoftware.clinica.repository.AtendimentoPagamentoRepository;
 import br.com.ajasoftware.clinica.repository.AtendimentoRepository;
+import br.com.ajasoftware.clinica.repository.ClinicDoctorProcedureRepository;
 import br.com.ajasoftware.clinica.repository.ReceiptTextRepository;
+import br.com.ajasoftware.clinica.service.qrcode.QrCodeService;
 import br.com.ajasoftware.clinica.service.relatorio.ReportRenderingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -39,10 +42,16 @@ class AtendimentoReportServiceTest {
     private AtendimentoPagamentoRepository pagamentoRepository;
 
     @Mock
+    private ClinicDoctorProcedureRepository clinicDoctorProcedureRepository;
+
+    @Mock
     private ReportRenderingService reportRenderingService;
 
     @Mock
     private ReceiptTextRepository receiptTextRepository;
+
+    @Mock
+    private QrCodeService qrCodeService;
 
     @InjectMocks
     private AtendimentoReportService atendimentoReportService;
@@ -104,5 +113,55 @@ class AtendimentoReportServiceTest {
         
         String expectedReplacedText = "Receipt of R$ 140,00 (Cento e quarenta reais) on 29/07/2026 for John Doe at My Clinic";
         assertEquals(expectedReplacedText, vars.get("textoRecibo"));
+    }
+
+    @Test
+    @DisplayName("Should successfully generate encaminhamento report with QR code and validation variables")
+    void shouldSuccessfullyGenerateEncaminhamentoWithQrCode() {
+        // Arrange
+        Long id = 1L;
+
+        Client client = new Client();
+        client.setName("Jane Doe");
+
+        Clinic clinic = new Clinic();
+        clinic.setId(10L);
+        clinic.setName("Clinica Teste");
+
+        Atendimento atendimento = new Atendimento();
+        atendimento.setId(id);
+        atendimento.setCliente(client);
+        atendimento.setClinica(clinic);
+        atendimento.setStatus(AtendimentoStatus.ENCAMINHADO);
+        atendimento.setValidationToken("test-token-uuid-1234");
+        atendimento.setValidationCode("VAL-1234-ABCD");
+
+        Company company = new Company();
+        company.setTradeName("PrismaMed");
+
+        when(atendimentoRepository.findById(id)).thenReturn(Optional.of(atendimento));
+        when(reportRenderingService.getCompany()).thenReturn(company);
+        when(qrCodeService.generateQrCodeBase64(any(), eq(180), eq(180)))
+                .thenReturn("data:image/png;base64,mockQrCode");
+
+        byte[] expectedPdf = new byte[]{1, 2, 3, 4};
+        when(reportRenderingService.render(eq("atendimento/encaminhamento"), any())).thenReturn(expectedPdf);
+
+        // Act
+        byte[] result = atendimentoReportService.generateEncaminhamento(id);
+
+        // Assert
+        assertNotNull(result);
+        assertArrayEquals(expectedPdf, result);
+
+        ArgumentCaptor<Map<String, Object>> mapCaptor = ArgumentCaptor.forClass(Map.class);
+        verify(reportRenderingService).render(eq("atendimento/encaminhamento"), mapCaptor.capture());
+
+        Map<String, Object> vars = mapCaptor.getValue();
+        assertEquals(atendimento, vars.get("atendimento"));
+        assertEquals("data:image/png;base64,mockQrCode", vars.get("qrCodeBase64"));
+        assertEquals("VAL-1234-ABCD", vars.get("validationCode"));
+        assertTrue(vars.containsKey("validationUrl"));
+        assertTrue(vars.get("validationUrl").toString().contains("test-token-uuid-1234"));
     }
 }

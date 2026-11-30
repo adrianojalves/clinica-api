@@ -27,7 +27,9 @@ import br.com.ajasoftware.clinica.domain.entity.clinics.ClinicDoctorProcedure;
 import br.com.ajasoftware.clinica.repository.ClinicDoctorProcedureRepository;
 import br.com.ajasoftware.clinica.repository.ReceiptTextRepository;
 import br.com.ajasoftware.clinica.domain.entity.receipt.ReceiptText;
+import br.com.ajasoftware.clinica.service.qrcode.QrCodeService;
 import br.com.ajasoftware.clinica.utils.NumericToWordsPtBr;
+import org.springframework.beans.factory.annotation.Value;
 
 @Service
 @RequiredArgsConstructor
@@ -38,11 +40,20 @@ public class AtendimentoReportService {
     private final ClinicDoctorProcedureRepository clinicDoctorProcedureRepository;
     private final ReportRenderingService reportRenderingService;
     private final ReceiptTextRepository receiptTextRepository;
+    private final QrCodeService qrCodeService;
 
-    @Transactional(readOnly = true)
+    @Value("${app.validation.base-url:http://localhost:4200/validar-guia}")
+    private String validationBaseUrl;
+
+    @Transactional
     public byte[] generateEncaminhamento(Long id) {
         Atendimento atendimento = findOrThrow(id);
         Company company = reportRenderingService.getCompany();
+
+        if (atendimento.getValidationToken() == null || atendimento.getValidationCode() == null) {
+            atendimento.ensureValidationCredentials();
+            atendimento = atendimentoRepository.save(atendimento);
+        }
 
         atendimento.getItens().forEach(item -> {
             if (item.getMedicalProcedure() != null) item.getMedicalProcedure().getName();
@@ -77,13 +88,25 @@ public class AtendimentoReportService {
             }
         }
 
+        String validationUrl = buildValidationUrl(atendimento.getValidationToken());
+        String qrCodeBase64 = qrCodeService.generateQrCodeBase64(validationUrl, 180, 180);
+
         Map<String, Object> vars = new HashMap<>();
         vars.put("atendimento", atendimento);
         vars.put("isOrcamento", atendimento.getStatus() == AtendimentoStatus.ABERTO);
         vars.put("observacaoCompleta", buildCombinedObservation(company, atendimento));
         vars.put("itemProcedimentoNomes", itemProcedimentoNomes);
+        vars.put("qrCodeBase64", qrCodeBase64);
+        vars.put("validationUrl", validationUrl);
+        vars.put("validationCode", atendimento.getValidationCode());
 
         return reportRenderingService.render("atendimento/encaminhamento", vars);
+    }
+
+    private String buildValidationUrl(String token) {
+        String baseUrl = validationBaseUrl != null ? validationBaseUrl.trim() : "http://localhost:4200/validar-guia";
+        char separator = baseUrl.contains("?") ? '&' : '?';
+        return baseUrl + separator + "token=" + token;
     }
 
     @Transactional(readOnly = true)

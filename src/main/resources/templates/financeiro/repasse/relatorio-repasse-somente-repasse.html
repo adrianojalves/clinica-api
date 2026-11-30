@@ -326,14 +326,38 @@
                     </tr>
                     
                     <!-- Items -->
-                    <tr th:each="item : ${period.itens()}">
-                        <td class="col-id text-center" th:text="${item.id()}">1</td>
-                        <td class="col-cliente" th:text="${item.clienteName()}">Cliente</td>
-                        <td class="col-emissao text-center"
-                            th:text="${#temporals.format(item.dataEmissao(), 'dd/MM/yyyy')}">01/01/2026</td>
-                        <td class="col-transferido text-right"
-                            th:text="${#numbers.formatDecimal(item.totalTransferido(), 1, 'POINT', 2, 'COMMA')}">0,00</td>
-                    </tr>
+                    <th:block th:each="item : ${period.itens()}">
+                        <tr>
+                            <td class="col-id text-center" th:text="${item.id()}">1</td>
+                            <td class="col-cliente" th:text="${item.clienteName()}">Cliente</td>
+                            <td class="col-emissao text-center"
+                                th:text="${#temporals.format(item.dataEmissao(), 'dd/MM/yyyy')}">01/01/2026</td>
+                            <td class="col-transferido text-right"
+                                th:text="${#numbers.formatDecimal(item.totalTransferido(), 1, 'POINT', 2, 'COMMA')}">0,00</td>
+                        </tr>
+                        <!-- Procedure Details (Analítico) -->
+                        <tr th:if="${isAnalitico and item.procedimentos != null and !item.procedimentos.isEmpty()}" class="procedure-details-row">
+                            <td colspan="4" style="padding: 1.5mm 2mm 2.5mm 8mm; background-color: #F8FAFC;">
+                                <table style="width: 100%; border-collapse: collapse; font-size: 7.5pt;">
+                                    <thead>
+                                        <tr style="background-color: #E2E8F0; color: #2D3748;">
+                                            <th style="padding: 1mm 2mm; text-align: left; width: 50%; font-weight: bold;">Procedimento</th>
+                                            <th style="padding: 1mm 2mm; text-align: left; width: 30%; font-weight: bold;">Médico</th>
+                                            <th style="padding: 1mm 2mm; text-align: right; width: 20%; font-weight: bold;">Valor Repasse</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="proc : ${item.procedimentos}">
+                                            <td style="padding: 1mm 2mm; border-bottom: 1px solid #E2E8F0;" th:text="${proc.procedureName()}">Exame</td>
+                                            <td style="padding: 1mm 2mm; border-bottom: 1px solid #E2E8F0;" th:text="${proc.doctorName() != null ? proc.doctorName() : '-'}">-</td>
+                                            <td style="padding: 1mm 2mm; border-bottom: 1px solid #E2E8F0; text-align: right;"
+                                                th:text="${#numbers.formatDecimal(proc.totalProcedureTransfer(), 1, 'POINT', 2, 'COMMA')}">0,00</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </td>
+                        </tr>
+                    </th:block>
 
                     <!-- Period Subtotal (only if periodLabel is not null) -->
                     <tr th:if="${period.periodLabel() != null}" class="period-subtotal-row">

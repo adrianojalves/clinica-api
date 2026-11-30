@@ -31,12 +31,13 @@ public class DoctorService {
 
     @Transactional
     public DoctorResponseDTO create(DoctorRequestDTO data) {
-        if (data.crm()!=null && doctorRepository.existsByCrm(data.crm())) {
+        String crm = (data.crm() != null && !data.crm().isBlank()) ? data.crm().trim() : null;
+        if (crm != null && doctorRepository.existsByCrm(crm)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Operação falhou: O CRM informado já está cadastrado.");
         }
         Doctor doctor = new Doctor();
         doctor.setName(data.name());
-        doctor.setCrm(data.crm());
+        doctor.setCrm(crm);
         doctor.setAddress(new Address(
                 data.address().logradouro(),
                 data.address().bairro(),
@@ -55,9 +56,26 @@ public class DoctorService {
     public DoctorResponseDTO update(Long id, DoctorUpdateDTO data) {
         Doctor doctor = getDoctorOrThrow(id);
 
+        String crm = (data.crm() != null && !data.crm().isBlank()) ? data.crm().trim() : null;
+        if (crm != null && !crm.equalsIgnoreCase(doctor.getCrm()) && doctorRepository.existsByCrm(crm)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Operação falhou: O CRM informado já está cadastrado.");
+        }
+
         doctor.setName(data.name());
-        doctor.getAddress().updateInfo(data.address());
-        doctor.setCrm(data.crm());
+        if (doctor.getAddress() != null) {
+            doctor.getAddress().updateInfo(data.address());
+        } else {
+            doctor.setAddress(new Address(
+                    data.address().logradouro(),
+                    data.address().bairro(),
+                    data.address().cep(),
+                    data.address().numero(),
+                    data.address().complemento(),
+                    data.address().cidade(),
+                    data.address().uf()
+            ));
+        }
+        doctor.setCrm(crm);
 
         return new DoctorResponseDTO(doctor);
     }

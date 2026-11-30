@@ -2,9 +2,14 @@ package br.com.ajasoftware.clinica.service.relatorio.repasse;
 
 import br.com.ajasoftware.clinica.domain.dto.relatorio.repasse.RepasseClinicaGroupDTO;
 import br.com.ajasoftware.clinica.domain.dto.relatorio.repasse.RepasseReportFilter;
-import br.com.ajasoftware.clinica.domain.dto.relatorio.repasse.RepasseReportItemDTO;
 import br.com.ajasoftware.clinica.domain.dto.relatorio.repasse.RepasseReportType;
+import br.com.ajasoftware.clinica.domain.entity.atendimento.Atendimento;
+import br.com.ajasoftware.clinica.domain.entity.atendimento.AtendimentoConsultaExame;
+import br.com.ajasoftware.clinica.domain.entity.client.Client;
+import br.com.ajasoftware.clinica.domain.entity.clinics.Clinic;
 import br.com.ajasoftware.clinica.domain.entity.clinics.PeriodPayment;
+import br.com.ajasoftware.clinica.domain.entity.doctors.Doctor;
+import br.com.ajasoftware.clinica.domain.entity.medical.procedures.MedicalProcedure;
 import br.com.ajasoftware.clinica.repository.AtendimentoRepository;
 import br.com.ajasoftware.clinica.repository.ClinicRepository;
 import br.com.ajasoftware.clinica.service.relatorio.ReportRenderingService;
@@ -20,6 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -46,7 +52,7 @@ class RepasseReportServiceTest {
     @Captor
     private ArgumentCaptor<Map<String, Object>> variablesCaptor;
 
-    private List<RepasseReportItemDTO> mockItens;
+    private List<Atendimento> mockAtendimentos;
 
     @BeforeEach
     void setUp() {
@@ -55,12 +61,72 @@ class RepasseReportServiceTest {
         LocalDateTime day15 = LocalDateTime.of(2026, 7, 15, 9, 0); // Fortnight 1 end
         LocalDateTime day16 = LocalDateTime.of(2026, 7, 16, 14, 0); // Fortnight 2 start
 
-        mockItens = List.of(
-                new RepasseReportItemDTO(1L, "Client A", "Clinic Alpha", day1, new BigDecimal("100.00"), BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("80.00"), BigDecimal.ZERO, PeriodPayment.DIARIO),
-                new RepasseReportItemDTO(2L, "Client B", "Clinic Alpha", day2, new BigDecimal("200.00"), BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("160.00"), BigDecimal.ZERO, PeriodPayment.DIARIO),
-                new RepasseReportItemDTO(3L, "Client C", "Clinic Alpha", day15, new BigDecimal("150.00"), BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("120.00"), BigDecimal.ZERO, PeriodPayment.DIARIO),
-                new RepasseReportItemDTO(4L, "Client D", "Clinic Alpha", day16, new BigDecimal("300.00"), BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("240.00"), BigDecimal.ZERO, PeriodPayment.DIARIO)
-        );
+        Clinic clinicAlpha = new Clinic();
+        clinicAlpha.setId(10L);
+        clinicAlpha.setName("Clinic Alpha");
+        clinicAlpha.setPeriodPayment(PeriodPayment.DIARIO);
+
+        Client clientA = new Client();
+        clientA.setName("Client A");
+
+        Client clientB = new Client();
+        clientB.setName("Client B");
+
+        Client clientC = new Client();
+        clientC.setName("Client C");
+
+        Client clientD = new Client();
+        clientD.setName("Client D");
+
+        Atendimento a1 = new Atendimento();
+        a1.setId(1L);
+        a1.setCliente(clientA);
+        a1.setClinica(clinicAlpha);
+        a1.setDataEmissao(day1);
+        a1.setTotalPrice(new BigDecimal("100.00"));
+        a1.setValorAcrescimo(BigDecimal.ZERO);
+        a1.setValorDesconto(BigDecimal.ZERO);
+        a1.setTotalTransferValue(new BigDecimal("80.00"));
+        a1.setTotalTransferValueCard(BigDecimal.ZERO);
+        a1.setItens(new ArrayList<>());
+
+        Atendimento a2 = new Atendimento();
+        a2.setId(2L);
+        a2.setCliente(clientB);
+        a2.setClinica(clinicAlpha);
+        a2.setDataEmissao(day2);
+        a2.setTotalPrice(new BigDecimal("200.00"));
+        a2.setValorAcrescimo(BigDecimal.ZERO);
+        a2.setValorDesconto(BigDecimal.ZERO);
+        a2.setTotalTransferValue(new BigDecimal("160.00"));
+        a2.setTotalTransferValueCard(BigDecimal.ZERO);
+        a2.setItens(new ArrayList<>());
+
+        Atendimento a3 = new Atendimento();
+        a3.setId(3L);
+        a3.setCliente(clientC);
+        a3.setClinica(clinicAlpha);
+        a3.setDataEmissao(day15);
+        a3.setTotalPrice(new BigDecimal("150.00"));
+        a3.setValorAcrescimo(BigDecimal.ZERO);
+        a3.setValorDesconto(BigDecimal.ZERO);
+        a3.setTotalTransferValue(new BigDecimal("120.00"));
+        a3.setTotalTransferValueCard(BigDecimal.ZERO);
+        a3.setItens(new ArrayList<>());
+
+        Atendimento a4 = new Atendimento();
+        a4.setId(4L);
+        a4.setCliente(clientD);
+        a4.setClinica(clinicAlpha);
+        a4.setDataEmissao(day16);
+        a4.setTotalPrice(new BigDecimal("300.00"));
+        a4.setValorAcrescimo(BigDecimal.ZERO);
+        a4.setValorDesconto(BigDecimal.ZERO);
+        a4.setTotalTransferValue(new BigDecimal("240.00"));
+        a4.setTotalTransferValueCard(BigDecimal.ZERO);
+        a4.setItens(new ArrayList<>());
+
+        mockAtendimentos = List.of(a1, a2, a3, a4);
     }
 
     @Test
@@ -70,7 +136,7 @@ class RepasseReportServiceTest {
         RepasseReportFilter filter = new RepasseReportFilter();
         filter.setTipoRelatorio(RepasseReportType.SINTETICO);
 
-        when(atendimentoRepository.findForRepasseReport(any(), any(), any())).thenReturn(mockItens);
+        when(atendimentoRepository.findEntitiesForRepasseReport(any(), any(), any())).thenReturn(mockAtendimentos);
         when(reportRenderingService.render(eq("financeiro/repasse/relatorio-repasse"), variablesCaptor.capture())).thenReturn(new byte[]{1, 2, 3});
 
         // Act
@@ -83,6 +149,7 @@ class RepasseReportServiceTest {
         Map<String, Object> vars = variablesCaptor.getValue();
         List<RepasseClinicaGroupDTO> grupos = (List<RepasseClinicaGroupDTO>) vars.get("grupos");
         assertEquals(1, grupos.size());
+        assertFalse((Boolean) vars.get("isAnalitico"));
 
         RepasseClinicaGroupDTO group = grupos.get(0);
         assertEquals("Clinic Alpha", group.clinicaName());
@@ -98,7 +165,7 @@ class RepasseReportServiceTest {
         RepasseReportFilter filter = new RepasseReportFilter();
         filter.setTipoRelatorio(RepasseReportType.ANALITICO);
 
-        when(atendimentoRepository.findForRepasseReport(any(), any(), any())).thenReturn(mockItens);
+        when(atendimentoRepository.findEntitiesForRepasseReport(any(), any(), any())).thenReturn(mockAtendimentos);
         when(reportRenderingService.render(eq("financeiro/repasse/relatorio-repasse"), variablesCaptor.capture())).thenReturn(new byte[]{4, 5});
 
         // Act
@@ -107,6 +174,7 @@ class RepasseReportServiceTest {
         // Assert
         Map<String, Object> vars = variablesCaptor.getValue();
         List<RepasseClinicaGroupDTO> grupos = (List<RepasseClinicaGroupDTO>) vars.get("grupos");
+        assertTrue((Boolean) vars.get("isAnalitico"));
         RepasseClinicaGroupDTO group = grupos.get(0);
         
         // Items are DIARIO, should have 4 separate period groups (one for each day)
@@ -124,14 +192,47 @@ class RepasseReportServiceTest {
         RepasseReportFilter filter = new RepasseReportFilter();
         filter.setTipoRelatorio(RepasseReportType.ANALITICO);
 
-        // Mock items to be SEMANAL
-        List<RepasseReportItemDTO> semanalItens = List.of(
-                new RepasseReportItemDTO(1L, "A", "Clinic Beta", LocalDateTime.of(2026, 7, 13, 10, 0), BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ONE, BigDecimal.ZERO, PeriodPayment.SEMANAL), // Mon (Week 1)
-                new RepasseReportItemDTO(2L, "B", "Clinic Beta", LocalDateTime.of(2026, 7, 19, 15, 30), BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ONE, BigDecimal.ZERO, PeriodPayment.SEMANAL), // Sun (Week 1)
-                new RepasseReportItemDTO(3L, "C", "Clinic Beta", LocalDateTime.of(2026, 7, 20, 9, 0), BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ONE, BigDecimal.ZERO, PeriodPayment.SEMANAL)   // Mon (Week 2)
-        );
+        Clinic clinicBeta = new Clinic();
+        clinicBeta.setName("Clinic Beta");
+        clinicBeta.setPeriodPayment(PeriodPayment.SEMANAL);
 
-        when(atendimentoRepository.findForRepasseReport(any(), any(), any())).thenReturn(semanalItens);
+        Client clientA = new Client();
+        clientA.setName("A");
+
+        Atendimento a1 = new Atendimento();
+        a1.setId(1L);
+        a1.setCliente(clientA);
+        a1.setClinica(clinicBeta);
+        a1.setDataEmissao(LocalDateTime.of(2026, 7, 13, 10, 0));
+        a1.setTotalPrice(BigDecimal.ONE);
+        a1.setValorAcrescimo(BigDecimal.ZERO);
+        a1.setValorDesconto(BigDecimal.ZERO);
+        a1.setTotalTransferValue(BigDecimal.ONE);
+        a1.setTotalTransferValueCard(BigDecimal.ZERO);
+
+        Atendimento a2 = new Atendimento();
+        a2.setId(2L);
+        a2.setCliente(clientA);
+        a2.setClinica(clinicBeta);
+        a2.setDataEmissao(LocalDateTime.of(2026, 7, 19, 15, 30));
+        a2.setTotalPrice(BigDecimal.ONE);
+        a2.setValorAcrescimo(BigDecimal.ZERO);
+        a2.setValorDesconto(BigDecimal.ZERO);
+        a2.setTotalTransferValue(BigDecimal.ONE);
+        a2.setTotalTransferValueCard(BigDecimal.ZERO);
+
+        Atendimento a3 = new Atendimento();
+        a3.setId(3L);
+        a3.setCliente(clientA);
+        a3.setClinica(clinicBeta);
+        a3.setDataEmissao(LocalDateTime.of(2026, 7, 20, 9, 0));
+        a3.setTotalPrice(BigDecimal.ONE);
+        a3.setValorAcrescimo(BigDecimal.ZERO);
+        a3.setValorDesconto(BigDecimal.ZERO);
+        a3.setTotalTransferValue(BigDecimal.ONE);
+        a3.setTotalTransferValueCard(BigDecimal.ZERO);
+
+        when(atendimentoRepository.findEntitiesForRepasseReport(any(), any(), any())).thenReturn(List.of(a1, a2, a3));
         when(reportRenderingService.render(eq("financeiro/repasse/relatorio-repasse"), variablesCaptor.capture())).thenReturn(new byte[]{});
 
         // Act
@@ -142,7 +243,6 @@ class RepasseReportServiceTest {
         List<RepasseClinicaGroupDTO> grupos = (List<RepasseClinicaGroupDTO>) vars.get("grupos");
         RepasseClinicaGroupDTO group = grupos.get(0);
 
-        // Items should be grouped into 2 weeks
         assertEquals(2, group.periodGroups().size());
         assertEquals("Semana de 13/07/2026 a 19/07/2026", group.periodGroups().get(0).periodLabel());
         assertEquals("Semana de 20/07/2026 a 26/07/2026", group.periodGroups().get(1).periodLabel());
@@ -157,14 +257,47 @@ class RepasseReportServiceTest {
         RepasseReportFilter filter = new RepasseReportFilter();
         filter.setTipoRelatorio(RepasseReportType.ANALITICO);
 
-        // Mock items to be QUINZENAL
-        List<RepasseReportItemDTO> quinzenalItens = List.of(
-                new RepasseReportItemDTO(1L, "A", "Clinic Beta", LocalDateTime.of(2026, 7, 5, 10, 0), BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ONE, BigDecimal.ZERO, PeriodPayment.QUINZENAL), // Fortnight 1
-                new RepasseReportItemDTO(2L, "B", "Clinic Beta", LocalDateTime.of(2026, 7, 15, 15, 30), BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ONE, BigDecimal.ZERO, PeriodPayment.QUINZENAL), // Fortnight 1
-                new RepasseReportItemDTO(3L, "C", "Clinic Beta", LocalDateTime.of(2026, 7, 16, 9, 0), BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ONE, BigDecimal.ZERO, PeriodPayment.QUINZENAL)   // Fortnight 2
-        );
+        Clinic clinicBeta = new Clinic();
+        clinicBeta.setName("Clinic Beta");
+        clinicBeta.setPeriodPayment(PeriodPayment.QUINZENAL);
 
-        when(atendimentoRepository.findForRepasseReport(any(), any(), any())).thenReturn(quinzenalItens);
+        Client clientA = new Client();
+        clientA.setName("A");
+
+        Atendimento a1 = new Atendimento();
+        a1.setId(1L);
+        a1.setCliente(clientA);
+        a1.setClinica(clinicBeta);
+        a1.setDataEmissao(LocalDateTime.of(2026, 7, 5, 10, 0));
+        a1.setTotalPrice(BigDecimal.ONE);
+        a1.setValorAcrescimo(BigDecimal.ZERO);
+        a1.setValorDesconto(BigDecimal.ZERO);
+        a1.setTotalTransferValue(BigDecimal.ONE);
+        a1.setTotalTransferValueCard(BigDecimal.ZERO);
+
+        Atendimento a2 = new Atendimento();
+        a2.setId(2L);
+        a2.setCliente(clientA);
+        a2.setClinica(clinicBeta);
+        a2.setDataEmissao(LocalDateTime.of(2026, 7, 15, 15, 30));
+        a2.setTotalPrice(BigDecimal.ONE);
+        a2.setValorAcrescimo(BigDecimal.ZERO);
+        a2.setValorDesconto(BigDecimal.ZERO);
+        a2.setTotalTransferValue(BigDecimal.ONE);
+        a2.setTotalTransferValueCard(BigDecimal.ZERO);
+
+        Atendimento a3 = new Atendimento();
+        a3.setId(3L);
+        a3.setCliente(clientA);
+        a3.setClinica(clinicBeta);
+        a3.setDataEmissao(LocalDateTime.of(2026, 7, 16, 9, 0));
+        a3.setTotalPrice(BigDecimal.ONE);
+        a3.setValorAcrescimo(BigDecimal.ZERO);
+        a3.setValorDesconto(BigDecimal.ZERO);
+        a3.setTotalTransferValue(BigDecimal.ONE);
+        a3.setTotalTransferValueCard(BigDecimal.ZERO);
+
+        when(atendimentoRepository.findEntitiesForRepasseReport(any(), any(), any())).thenReturn(List.of(a1, a2, a3));
         when(reportRenderingService.render(eq("financeiro/repasse/relatorio-repasse"), variablesCaptor.capture())).thenReturn(new byte[]{});
 
         // Act
@@ -175,20 +308,34 @@ class RepasseReportServiceTest {
         List<RepasseClinicaGroupDTO> grupos = (List<RepasseClinicaGroupDTO>) vars.get("grupos");
         RepasseClinicaGroupDTO group = grupos.get(0);
 
-        // Items should be grouped into 2 fortnights
         assertEquals(2, group.periodGroups().size());
         assertEquals("Quinzena de 01/07/2026 a 15/07/2026", group.periodGroups().get(0).periodLabel());
         assertEquals("Quinzena de 16/07/2026 a 31/07/2026", group.periodGroups().get(1).periodLabel());
     }
 
     @Test
-    @DisplayName("Should use somente-repasse template when somenteRepasse is true")
-    void generateSomenteRepasseReport() {
+    @DisplayName("Should use somente-repasse template when somenteRepasse is true and include procedure items when ANALITICO")
+    void generateSomenteRepasseReportAnalitico() {
         // Arrange
         RepasseReportFilter filter = new RepasseReportFilter();
         filter.setSomenteRepasse(true);
+        filter.setTipoRelatorio(RepasseReportType.ANALITICO);
 
-        when(atendimentoRepository.findForRepasseReport(any(), any(), any())).thenReturn(mockItens);
+        MedicalProcedure proc1 = new MedicalProcedure();
+        proc1.setName("Hemograma");
+
+        Doctor doc1 = new Doctor();
+        doc1.setName("Dr. John");
+
+        AtendimentoConsultaExame item1 = new AtendimentoConsultaExame();
+        item1.setMedicalProcedure(proc1);
+        item1.setDoctor(doc1);
+        item1.setPrice(new BigDecimal("100.00"));
+        item1.setTransferValue(new BigDecimal("80.00"));
+
+        mockAtendimentos.get(0).setItens(List.of(item1));
+
+        when(atendimentoRepository.findEntitiesForRepasseReport(any(), any(), any())).thenReturn(mockAtendimentos);
         when(reportRenderingService.render(eq("financeiro/repasse/relatorio-repasse-somente-repasse"), variablesCaptor.capture())).thenReturn(new byte[]{7, 8, 9});
 
         // Act
@@ -199,7 +346,14 @@ class RepasseReportServiceTest {
         assertEquals(3, pdf.length);
 
         Map<String, Object> vars = variablesCaptor.getValue();
+        assertTrue((Boolean) vars.get("isAnalitico"));
         Map<String, String> filtros = (Map<String, String>) vars.get("filtrosAplicados");
         assertEquals("Sim", filtros.get("Somente Repasse"));
+        assertEquals("Analítico", filtros.get("Tipo"));
+
+        List<RepasseClinicaGroupDTO> grupos = (List<RepasseClinicaGroupDTO>) vars.get("grupos");
+        assertEquals(1, grupos.get(0).periodGroups().get(0).itens().get(0).procedimentos().size());
+        assertEquals("Hemograma", grupos.get(0).periodGroups().get(0).itens().get(0).procedimentos().get(0).procedureName());
+        assertEquals(new BigDecimal("80.00"), grupos.get(0).periodGroups().get(0).itens().get(0).procedimentos().get(0).totalProcedureTransfer());
     }
 }

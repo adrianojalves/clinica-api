@@ -4,6 +4,8 @@ import br.com.ajasoftware.clinica.domain.entity.clinics.PeriodPayment;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import java.util.List;
+
 public record RepasseReportItemDTO(
         Long id,
         String clienteName,
@@ -14,8 +16,24 @@ public record RepasseReportItemDTO(
         BigDecimal valorDesconto,
         BigDecimal totalTransferValue,
         BigDecimal totalTransferValueCard,
-        PeriodPayment periodPayment
+        PeriodPayment periodPayment,
+        List<RepasseProcedureItemDTO> procedimentos
 ) {
+    public RepasseReportItemDTO(
+            Long id,
+            String clienteName,
+            String clinicaName,
+            LocalDateTime dataEmissao,
+            BigDecimal totalPrice,
+            BigDecimal valorAcrescimo,
+            BigDecimal valorDesconto,
+            BigDecimal totalTransferValue,
+            BigDecimal totalTransferValueCard,
+            PeriodPayment periodPayment
+    ) {
+        this(id, clienteName, clinicaName, dataEmissao, totalPrice, valorAcrescimo, valorDesconto,
+                totalTransferValue, totalTransferValueCard, periodPayment, List.of());
+    }
     private static BigDecimal safe(BigDecimal v) {
         return v != null ? v : BigDecimal.ZERO;
     }

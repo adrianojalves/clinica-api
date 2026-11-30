@@ -80,6 +80,12 @@ public class Atendimento {
     @Column(name = "codigo_guia")
     private Long codigoGuia;
 
+    @Column(name = "validation_token", length = 36, unique = true)
+    private String validationToken;
+
+    @Column(name = "validation_code", length = 20, unique = true)
+    private String validationCode;
+
     @OneToMany(mappedBy = "atendimento", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<AtendimentoConsultaExame> itens = new ArrayList<>();
 
@@ -97,6 +103,16 @@ public class Atendimento {
         }
         if (this.status == null) {
             this.status = AtendimentoStatus.ABERTO;
+        }
+        ensureValidationCredentials();
+    }
+
+    public void ensureValidationCredentials() {
+        if (this.validationToken == null) {
+            this.validationToken = java.util.UUID.randomUUID().toString();
+        }
+        if (this.validationCode == null) {
+            this.validationCode = br.com.ajasoftware.clinica.utils.SysClinicaUtils.generateValidationCode();
         }
     }
 

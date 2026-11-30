@@ -93,15 +93,29 @@
     <div class="content-wrapper">
         <div>
 
-            <div style="display: table; width: 100%; border-bottom: 1px solid #CBD5E0; margin-bottom: 5mm; padding-bottom: 2mm;">
-                <div style="display: table-cell; text-align: left; vertical-align: middle; font-size: 12pt; font-weight: bold; color: #005293;">
-                    Relatório de Encaminhamento
-                </div>
-                <div style="display: table-cell; text-align: right; font-size: 10pt; font-weight: bold; color: #005293; vertical-align: middle;"
-                     th:if="${atendimento.codigoGuia != null}">
-                    GUIA Nº: <span th:text="${atendimento.codigoGuia}">722022027</span>
-                </div>
-            </div>
+            <table style="width: 100%; border-bottom: 1px solid #CBD5E0; margin-bottom: 4mm; padding-bottom: 2mm; border-collapse: collapse;">
+                <tr>
+                    <td style="vertical-align: middle; text-align: left;">
+                        <div style="font-size: 12pt; font-weight: bold; color: #005293; line-height: 1.2;">
+                            Relatório de Encaminhamento
+                        </div>
+                        <div style="font-size: 9.5pt; font-weight: bold; color: #005293; margin-top: 1.5mm;"
+                             th:if="${atendimento.codigoGuia != null}">
+                            GUIA Nº: <span th:text="${atendimento.codigoGuia}">722022027</span>
+                        </div>
+                        <div style="font-size: 7.5pt; color: #718096; margin-top: 1mm;">
+                            Documento com validação digital de autenticidade
+                        </div>
+                    </td>
+                    <td style="vertical-align: middle; text-align: right; width: 32mm;" th:if="${qrCodeBase64 != null}">
+                        <div style="display: inline-block; text-align: center; border: 1px solid #CBD5E0; background: #F4F7F8; padding: 1.5mm; border-radius: 3px;">
+                            <img th:src="${qrCodeBase64}" style="width: 20mm; height: 20mm; display: block; margin: 0 auto;" alt="QR Code Validação"/>
+                            <div style="font-size: 6.5pt; font-weight: bold; color: #005293; margin-top: 1mm;" th:text="${validationCode}">VAL-XXXX-XXXX</div>
+                            <div style="font-size: 5pt; color: #718096;">Validação digital</div>
+                        </div>
+                    </td>
+                </tr>
+            </table>
 
             <!-- Dados master -->
             <div class="master-section">

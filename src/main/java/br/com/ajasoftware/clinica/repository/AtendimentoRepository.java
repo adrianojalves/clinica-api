@@ -153,6 +153,24 @@ public interface AtendimentoRepository extends JpaRepository<Atendimento, Long> 
             @Param("dataFinal") LocalDateTime dataFinal);
 
     @Query("""
+            SELECT DISTINCT a FROM Atendimento a
+            JOIN FETCH a.cliente
+            JOIN FETCH a.clinica
+            LEFT JOIN FETCH a.itens i
+            LEFT JOIN FETCH i.medicalProcedure
+            LEFT JOIN FETCH i.doctor
+            WHERE a.status = 'ENCAMINHADO'
+            AND (:clinicaId   IS NULL OR a.clinica.id  = :clinicaId)
+            AND (:dataInicial IS NULL OR a.dataEmissao >= :dataInicial)
+            AND (:dataFinal   IS NULL OR a.dataEmissao <= :dataFinal)
+            ORDER BY a.clinica.name, a.id
+            """)
+    List<Atendimento> findEntitiesForRepasseReport(
+            @Param("clinicaId") Long clinicaId,
+            @Param("dataInicial") LocalDateTime dataInicial,
+            @Param("dataFinal") LocalDateTime dataFinal);
+
+    @Query("""
             SELECT a.clinica.id, a.clinica.name, COUNT(a)
             FROM Atendimento a
             WHERE a.status = 'ENCAMINHADO'
@@ -200,4 +218,19 @@ public interface AtendimentoRepository extends JpaRepository<Atendimento, Long> 
 
     @Query("SELECT MAX(a.dataEmissao) FROM Atendimento a WHERE a.cliente.id = :clientId")
     LocalDateTime findLastAppointmentDateByClientId(@Param("clientId") Long clientId);
+
+    java.util.Optional<Atendimento> findByValidationToken(String validationToken);
+
+    java.util.Optional<Atendimento> findByValidationCode(String validationCode);
+
+    @Query("""
+            SELECT DISTINCT a FROM Atendimento a
+            LEFT JOIN FETCH a.itens i
+            LEFT JOIN FETCH i.medicalProcedure
+            LEFT JOIN FETCH i.doctor
+            LEFT JOIN FETCH a.cliente
+            LEFT JOIN FETCH a.clinica
+            WHERE a.validationToken = :identifier OR a.validationCode = :identifier
+            """)
+    java.util.Optional<Atendimento> findForValidationByIdentifier(@Param("identifier") String identifier);
 }

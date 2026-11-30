@@ -2,9 +2,11 @@ package br.com.ajasoftware.clinica.service.relatorio.repasse;
 
 import br.com.ajasoftware.clinica.domain.dto.relatorio.repasse.RepasseClinicaGroupDTO;
 import br.com.ajasoftware.clinica.domain.dto.relatorio.repasse.RepassePeriodGroupDTO;
+import br.com.ajasoftware.clinica.domain.dto.relatorio.repasse.RepasseProcedureItemDTO;
 import br.com.ajasoftware.clinica.domain.dto.relatorio.repasse.RepasseReportFilter;
 import br.com.ajasoftware.clinica.domain.dto.relatorio.repasse.RepasseReportItemDTO;
 import br.com.ajasoftware.clinica.domain.dto.relatorio.repasse.RepasseReportType;
+import br.com.ajasoftware.clinica.domain.entity.atendimento.Atendimento;
 import br.com.ajasoftware.clinica.domain.entity.clinics.PeriodPayment;
 import br.com.ajasoftware.clinica.repository.AtendimentoRepository;
 import br.com.ajasoftware.clinica.repository.ClinicRepository;
@@ -40,8 +42,35 @@ public class RepasseReportService {
         LocalDateTime dataFinal = filter.getDataEmissaoFinal() != null
                 ? filter.getDataEmissaoFinal().atTime(LocalTime.MAX) : null;
 
-        List<RepasseReportItemDTO> itens = atendimentoRepository.findForRepasseReport(
+        List<Atendimento> atendimentos = atendimentoRepository.findEntitiesForRepasseReport(
                 filter.getClinicaId(), dataInicial, dataFinal);
+
+        List<RepasseReportItemDTO> itens = atendimentos.stream().map(a -> {
+            List<RepasseProcedureItemDTO> procs = a.getItens() != null
+                    ? a.getItens().stream().map(i -> new RepasseProcedureItemDTO(
+                            i.getMedicalProcedure() != null ? i.getMedicalProcedure().getName() : "-",
+                            i.getDoctor() != null ? i.getDoctor().getName() : null,
+                            i.getPrice(),
+                            i.getPriceCard(),
+                            i.getTransferValue(),
+                            i.getTransferValueCard()
+                    )).toList()
+                    : List.of();
+
+            return new RepasseReportItemDTO(
+                    a.getId(),
+                    a.getCliente() != null ? a.getCliente().getName() : "",
+                    a.getClinica() != null ? a.getClinica().getName() : "",
+                    a.getDataEmissao(),
+                    a.getTotalPrice(),
+                    a.getValorAcrescimo(),
+                    a.getValorDesconto(),
+                    a.getTotalTransferValue(),
+                    a.getTotalTransferValueCard(),
+                    a.getClinica() != null ? a.getClinica().getPeriodPayment() : null,
+                    procs
+            );
+        }).toList();
 
         RepasseReportType reportType = filter.getTipoRelatorio() != null ? filter.getTipoRelatorio() : RepasseReportType.SINTETICO;
         List<RepasseClinicaGroupDTO> grupos = buildGroups(itens, reportType);
@@ -67,6 +96,7 @@ public class RepasseReportService {
         Map<String, Object> vars = new HashMap<>();
         vars.put("grupos", grupos);
         vars.put("filtrosAplicados", filtrosAplicados);
+        vars.put("isAnalitico", reportType == RepasseReportType.ANALITICO);
         vars.put("grandTotalPrice", grandTotalPrice);
         vars.put("grandValorAcrescimo", grandValorAcrescimo);
         vars.put("grandValorDesconto", grandValorDesconto);

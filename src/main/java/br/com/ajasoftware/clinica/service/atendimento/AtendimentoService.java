@@ -3,6 +3,8 @@ package br.com.ajasoftware.clinica.service.atendimento;
 import br.com.ajasoftware.clinica.domain.dto.atendimento.AtendimentoConsultaExameRequestDTO;
 import br.com.ajasoftware.clinica.domain.dto.atendimento.AtendimentoRequestDTO;
 import br.com.ajasoftware.clinica.domain.dto.atendimento.AtendimentoResponseDTO;
+import br.com.ajasoftware.clinica.domain.dto.atendimento.AtendimentoValidationItemResponseDTO;
+import br.com.ajasoftware.clinica.domain.dto.atendimento.AtendimentoValidationResponseDTO;
 import br.com.ajasoftware.clinica.domain.entity.User;
 import br.com.ajasoftware.clinica.domain.entity.atendimento.Atendimento;
 import br.com.ajasoftware.clinica.domain.entity.log.Log;
@@ -54,6 +56,52 @@ public class AtendimentoService {
     @Transactional(readOnly = true)
     public AtendimentoResponseDTO getById(Long id) {
         return new AtendimentoResponseDTO(findOrThrow(id));
+    }
+
+    @Transactional(readOnly = true)
+    public AtendimentoValidationResponseDTO validateEncaminhamento(String identifier) {
+        if (identifier == null || identifier.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Identificador para validação não informado.");
+        }
+
+        String cleanIdentifier = identifier.trim();
+        Atendimento atendimento = atendimentoRepository.findForValidationByIdentifier(cleanIdentifier)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Guia ou atendimento não localizado para o código informado."));
+
+        String statusDescricao = switch (atendimento.getStatus()) {
+            case ENCAMINHADO -> "VÁLIDA / AUTÊNTICA";
+            case ABERTO -> "EMITIDA COMO ORÇAMENTO";
+        };
+
+        boolean isValid = atendimento.getStatus() == AtendimentoStatus.ENCAMINHADO;
+        String mensagem = isValid
+                ? "Documento autêntico verificado com sucesso."
+                : "Atenção: Este documento consta como ORÇAMENTO (Aberto) e não foi finalizado.";
+
+        List<AtendimentoValidationItemResponseDTO> itens = atendimento.getItens().stream()
+                .map(item -> new AtendimentoValidationItemResponseDTO(
+                        item.getMedicalProcedure() != null ? item.getMedicalProcedure().getId() : null,
+                        item.getMedicalProcedure() != null ? item.getMedicalProcedure().getName() : "—",
+                        item.getDoctor() != null ? item.getDoctor().getName() : null
+                ))
+                .toList();
+
+        return new AtendimentoValidationResponseDTO(
+                isValid,
+                atendimento.getValidationCode(),
+                atendimento.getCodigoGuia(),
+                atendimento.getId(),
+                atendimento.getCliente() != null ? atendimento.getCliente().getName() : null,
+                atendimento.getDataEmissao(),
+                atendimento.getDataConsultaExame(),
+                atendimento.getTurno(),
+                atendimento.getClinica() != null ? atendimento.getClinica().getName() : null,
+                atendimento.getClinica() != null ? atendimento.getClinica().getCnpj() : null,
+                atendimento.getStatus(),
+                statusDescricao,
+                itens,
+                mensagem
+        );
     }
 
     // -------------------------------------------------------------------------
@@ -188,6 +236,7 @@ public class AtendimentoService {
         }
 
         totalsCalculator.recalculateWithPayments(atendimento, pagamentos);
+        atendimento.ensureValidationCredentials();
         atendimento.setStatus(AtendimentoStatus.ENCAMINHADO);
         atendimentoRepository.save(atendimento);
 

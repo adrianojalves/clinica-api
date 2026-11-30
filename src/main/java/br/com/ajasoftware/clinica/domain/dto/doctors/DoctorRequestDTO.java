@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotNull;
 
 /**
  * DTO for incoming doctor creation requests.
- * CRM is mandatory here.
+ * CRM is optional.
  */
 public record DoctorRequestDTO(
         @NotBlank(message = "O nome do médico é obrigatório.")
