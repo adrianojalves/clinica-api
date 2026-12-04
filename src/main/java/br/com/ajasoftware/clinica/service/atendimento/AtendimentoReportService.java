@@ -124,6 +124,8 @@ public class AtendimentoReportService {
 
         BigDecimal totalEfetivo = totalBruto.subtract(totalDesconto);
 
+        List<AtendimentoReciboItemDTO> itensRecibo = buildReceiptItems(atendimento, pagamentos, totalBruto);
+
         Company company = reportRenderingService.getCompany();
         String rawReceiptText = receiptTextRepository.findById(0L)
                 .map(ReceiptText::getText)
@@ -166,6 +168,10 @@ public class AtendimentoReportService {
         Map<String, Object> vars = new HashMap<>();
         vars.put("atendimento", atendimento);
         vars.put("pagamentos", pagamentos);
+        vars.put("itensRecibo", itensRecibo);
+        vars.put("totalItens", itensRecibo.stream()
+                .map(AtendimentoReciboItemDTO::adjustedPrice)
+                .reduce(BigDecimal.ZERO, BigDecimal::add));
         vars.put("totalBruto", totalBruto);
         vars.put("totalDesconto", totalDesconto);
         vars.put("totalEfetivo", totalEfetivo);
@@ -174,6 +180,42 @@ public class AtendimentoReportService {
         vars.put("isOrcamento", atendimento.getStatus() == AtendimentoStatus.ABERTO);
 
         return reportRenderingService.render("atendimento/recibo", vars);
+    }
+
+    /**
+     * Builds the list of procedures shown on the receipt. Each item price is resolved
+     * (card price when any card payment exists) and then proportionally adjusted so that
+     * the sum of the items always matches the gross total of the payments.
+     */
+    private List<AtendimentoReciboItemDTO> buildReceiptItems(Atendimento atendimento,
+                                                             List<AtendimentoPagamento> pagamentos,
+                                                             BigDecimal totalBruto) {
+        List<AtendimentoConsultaExame> itens = atendimento.getItens() != null ? atendimento.getItens() : List.of();
+        if (itens.isEmpty()) return List.of();
+
+        boolean hasCardPayment = pagamentos.stream()
+                .anyMatch(p -> p.getTipoPagamento() != null && p.getTipoPagamento().isCartao());
+
+        List<BigDecimal> originalPrices = itens.stream()
+                .map(item -> {
+                    BigDecimal p = resolveItemPrice(item, hasCardPayment);
+                    return p != null ? p : BigDecimal.ZERO;
+                })
+                .toList();
+        BigDecimal originalTotal = originalPrices.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal target = pagamentos.isEmpty() ? originalTotal : totalBruto;
+        List<BigDecimal> adjustedPrices = calculateProportional(originalPrices, originalTotal, target);
+
+        List<AtendimentoReciboItemDTO> result = new ArrayList<>();
+        for (int i = 0; i < itens.size(); i++) {
+            MedicalProcedure mp = itens.get(i).getMedicalProcedure();
+            String name = mp != null ? mp.getName() : "—";
+            BigDecimal original = originalPrices.get(i);
+            BigDecimal adjusted = adjustedPrices.get(i);
+            result.add(new AtendimentoReciboItemDTO(name, original, original.subtract(adjusted), adjusted));
+        }
+        return result;
     }
 
     private List<BigDecimal> calculateProportional(List<BigDecimal> originalPrices, BigDecimal originalTotal, BigDecimal targetTotal) {

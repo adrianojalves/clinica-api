@@ -12,19 +12,23 @@
             font-size: 13pt;
             font-weight: bold;
             color: #005293;
-            margin-bottom: 4mm;
-            padding-bottom: 2mm;
+            margin-bottom: 2mm;
+            padding-bottom: 1mm;
             border-bottom: 1px solid #CBD5E0;
         }
 
         .client-section {
-            margin-bottom: 4mm;
-            padding-bottom: 3mm;
+            margin-bottom: 2mm;
+            padding-bottom: 1.5mm;
             border-bottom: 1px solid #CBD5E0;
         }
 
         .client-name { font-size: 10pt; font-weight: bold; color: #2D3748; }
-        .client-cpf  { font-size: 8.5pt; color: #718096; margin-top: 1mm; }
+        .client-cpf  { font-size: 8.5pt; color: #718096; margin-top: 0.5mm; }
+
+        /* Espaçamento vertical compacto (recibo deve caber em uma página A5) */
+        .section-label { margin-bottom: 1mm; }
+        .content-spacer { min-height: 3mm; }
 
         /* ------------------------------------------------------------------ */
         /* Tabela unificada para pagamentos e procedimentos                    */
@@ -33,7 +37,7 @@
             width: 100%;
             border-collapse: collapse;
             font-size: 8pt;
-            margin-bottom: 4mm;
+            margin-bottom: 2.5mm;
         }
 
         .recibo-table thead tr {
@@ -42,7 +46,7 @@
         }
 
         .recibo-table thead th {
-            padding: 1.5mm 2mm;
+            padding: 1mm 2mm;
             font-weight: bold;
             font-size: 7.5pt;
         }
@@ -56,7 +60,7 @@
         }
 
         .recibo-table tbody td {
-            padding: 1.5mm 2mm;
+            padding: 0.8mm 2mm;
             color: #2D3748;
             vertical-align: middle;
         }
@@ -67,7 +71,7 @@
         }
 
         .recibo-table tfoot td {
-            padding: 1.5mm 2mm;
+            padding: 1mm 2mm;
             font-weight: bold;
             font-size: 8pt;
             color: #005293;
@@ -78,6 +82,7 @@
         .col-parc   { width: 10%; text-align: center; }
         .col-money  { width: 20%; text-align: right; }
         .col-nome   { width: 40%; }
+        .col-exame  { width: 80%; }
         .col-money-proc { width: 20%; text-align: right; }
 
         /* Desconto em vermelho quando houver valor */
@@ -90,14 +95,14 @@
         .recibo-table tfoot .val-total { color: #005293; }
 
         .signature-section {
-            margin-top: 4mm;
-            padding-top: 3mm;
+            margin-top: 2mm;
+            padding-top: 1.5mm;
             border-top: 1px solid #CBD5E0;
         }
 
         .signature-line {
             border-top: 1px solid #2D3748;
-            margin: 12mm auto 0;
+            margin: 9mm auto 0;
             width: 65%;
         }
 
@@ -105,16 +110,16 @@
             text-align: center;
             font-size: 7.5pt;
             color: #718096;
-            margin-top: 2mm;
+            margin-top: 1mm;
         }
 
         .receipt-text {
             font-size: 9.5pt;
             color: #2D3748;
             text-align: justify;
-            line-height: 1.6;
-            margin-top: 6mm;
-            margin-bottom: 6mm;
+            line-height: 1.4;
+            margin-top: 3mm;
+            margin-bottom: 3mm;
         }
     </style>
 </head>
@@ -139,9 +144,42 @@
             </div>
 
             <!-- ============================================================ -->
+            <!-- TABELA DE EXAMES REALIZADOS                                   -->
+            <!-- ============================================================ -->
+            <th:block th:if="${itensRecibo != null and !itensRecibo.isEmpty()}">
+                <div class="section-label">Exames Realizados</div>
+                <table class="recibo-table">
+                    <thead>
+                        <tr>
+                            <th class="col-exame">Exame</th>
+                            <th class="col-money">Valor</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="item : ${itensRecibo}">
+                            <td class="col-exame" th:text="${item.procedureName}">—</td>
+                            <td class="col-money"
+                                th:text="${'R$ ' + #numbers.formatDecimal(item.adjustedPrice, 1, 'POINT', 2, 'COMMA')}">
+                                R$ 0,00
+                            </td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td class="col-exame">Total</td>
+                            <td class="col-money val-total"
+                                th:text="${'R$ ' + #numbers.formatDecimal(totalItens, 1, 'POINT', 2, 'COMMA')}">
+                                R$ 0,00
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </th:block>
+
+            <!-- ============================================================ -->
             <!-- TABELA DE FORMAS DE PAGAMENTO                                 -->
             <!-- ============================================================ -->
-            <div class="section-label" style="margin-bottom:2mm;">Formas de Pagamento</div>
+            <div class="section-label">Formas de Pagamento</div>
             <table class="recibo-table" th:if="${!pagamentos.isEmpty()}">
                 <thead>
                     <tr>
