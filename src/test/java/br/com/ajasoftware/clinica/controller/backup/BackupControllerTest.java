@@ -10,12 +10,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -38,17 +38,18 @@ class BackupControllerTest {
     private UserRepository userRepository;
 
     @Test
-    @DisplayName("Should return 200 OK and sql file when backup is generated")
+    @DisplayName("Should return 200 OK and zip file when backup is generated")
     @WithMockUser(roles = "ADMIN")
-    void shouldReturnBackupSqlSuccessfully() throws Exception {
-        String mockSql = "SET FOREIGN_KEY_CHECKS = 0;\nCREATE TABLE test;\nSET FOREIGN_KEY_CHECKS = 1;\n";
-        Mockito.when(backupService.generateBackupSql()).thenReturn(mockSql);
+    void shouldReturnBackupZipSuccessfully() throws Exception {
+        byte[] mockZip = new byte[]{0x50, 0x4B, 0x03, 0x04, 0x01, 0x02};
+        Mockito.when(backupService.generateBackupZip(argThat(name -> name != null && name.endsWith(".sql"))))
+                .thenReturn(mockZip);
 
         mockMvc.perform(get("/api/admin/backup"))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, containsString("attachment; filename=backup_clinica_")))
-                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, containsString(".sql")))
-                .andExpect(content().contentType(MediaType.APPLICATION_OCTET_STREAM))
-                .andExpect(content().string(mockSql));
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, containsString(".zip")))
+                .andExpect(content().contentType("application/zip"))
+                .andExpect(content().bytes(mockZip));
     }
 }

@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
@@ -26,20 +25,22 @@ public class BackupController {
     private final BackupService backupService;
 
     /**
-     * Endpoint to download a full SQL backup of the system database.
+     * Endpoint to download a full SQL backup of the system database compressed as a ZIP file.
      * Accessible only by users with ROLE_ADMIN.
      */
     @GetMapping
     public ResponseEntity<byte[]> downloadBackup() {
-        String sql = backupService.generateBackupSql();
-        byte[] backupBytes = sql.getBytes(StandardCharsets.UTF_8);
-
         String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
-        String filename = "backup_clinica_" + timestamp + ".sql";
+        String baseName = "backup_clinica_" + timestamp;
+        String sqlFilename = baseName + ".sql";
+        String zipFilename = baseName + ".zip";
+
+        byte[] zipBytes = backupService.generateBackupZip(sqlFilename);
 
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename)
-                .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                .body(backupBytes);
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + zipFilename)
+                .contentType(MediaType.parseMediaType("application/zip"))
+                .contentLength(zipBytes.length)
+                .body(zipBytes);
     }
 }

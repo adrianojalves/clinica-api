@@ -29,6 +29,7 @@ public class CorsConfig {
         config.setAllowedOrigins(allowedOrigins);
 
         config.setAllowedHeaders(Arrays.asList("Origin", "Content-Type", "Accept", "Authorization"));
+        config.setExposedHeaders(List.of("Content-Disposition"));
         config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 
         config.setAllowCredentials(true);
